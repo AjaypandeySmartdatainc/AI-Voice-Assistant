@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Voice Assistant</title>
+
+<style>
+body {
+  background: #0f172a;
+  font-family: system-ui, sans-serif;
+  color: #e5e7eb;
+  display: flex;
+  justify-content: center;
+}
+
+.container {
+  width: 700px;
+  margin-top: 40px;
+}
+
+h1 {
+  text-align: center;
+  color: #38bdf8;
+}
+
+#status {
+  text-align: center;
+  margin-bottom: 15px;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+.chat {
+  background: #020617;
+  padding: 20px;
+  border-radius: 12px;
+  height: 500px;
+  overflow-y: auto;
+}
+
+.msg {
+  margin-bottom: 14px;
+}
+
+.user {
+  color: #22c55e;
+}
+
+.assistant {
+  color: #38bdf8;
+}
+
+.system {
+  color: #facc15;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>🎙️ AI Voice Assistant</h1>
+  <div id="status">Connecting...</div>
+  <div class="chat" id="chat"></div>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const status = document.getElementById("status");
+
+const ws = new WebSocket("ws://localhost:8000/ws");
+
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+
+  if (data.type === "listening") {
+    status.textContent = data.message;
+    return;
+  }
+
+  if (data.type === "transcribing") {
+    status.textContent = data.message;
+    return;
+  }
+
+  const div = document.createElement("div");
+  div.className = "msg";
+
+  if (data.type === "final") {
+    div.classList.add("user");
+  } else if (data.type === "assistant") {
+    div.classList.add("assistant");
+  } else {
+    div.classList.add("system");
+  }
+
+  div.textContent = data.message;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+};
+</script>
+</body>
+</html>
