@@ -9,10 +9,12 @@ load_dotenv()
 
 
 class AssistantEngine:
-    def __init__(self):
+    def __init__(self, max_history_messages: int = 10):
         self.client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
         self.model_name = os.getenv("OPENAI_MODEL", "gpt-4o")
+        self.max_history_messages = max_history_messages
+        self.history: list[dict[str, str]] = []
 
         self.vector_db = Chroma(
             persist_directory="./database/chroma_db",
@@ -24,7 +26,7 @@ class AssistantEngine:
             return ""
 
         try:
-            docs = self.vector_db.similarity_search(user_query, k=3)
+            docs = await asyncio.to_thread(self.vector_db.similarity_search, user_query, k=3)
             return "\n".join(d.page_content for d in docs)
         except Exception as e:
             print(f"Vector DB error: {e}")
@@ -52,6 +54,7 @@ class AssistantEngine:
                 "content": f"Relevant context:\n{context}"
             })
 
+        messages.extend(self.history[-self.max_history_messages:])
         messages.append({
             "role": "user",
             "content": user_input
@@ -64,10 +67,19 @@ class AssistantEngine:
                 stream=True
             )
 
+            full_reply = []
             async for chunk in stream:
                 delta = chunk.choices[0].delta
                 if delta and delta.content:
+                    full_reply.append(delta.content)
                     yield delta.content
+
+            assistant_text = "".join(full_reply).strip()
+            if assistant_text:
+                self.history.append({"role": "user", "content": user_input})
+                self.history.append({"role": "assistant", "content": assistant_text})
+                if len(self.history) > self.max_history_messages:
+                    self.history = self.history[-self.max_history_messages:]
 
         except Exception as e:
             print(f"LLM error: {e}")

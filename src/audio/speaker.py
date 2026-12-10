@@ -2,7 +2,26 @@ import asyncio
 import sounddevice as sd
 import soundfile as sf
 import os
+import uuid
 import numpy as np
+
+
+async def speak_text(client, player: "AsyncPlayer", text: str, voice: str = "shimmer"):
+    """Synthesize speech with OpenAI TTS and play it asynchronously."""
+    if not text.strip():
+        return
+
+    audio_file = f"temp/speech_{uuid.uuid4()}.mp3"
+    try:
+        async with client.audio.speech.with_streaming_response.create(
+            model="gpt-4o-mini-tts",
+            voice=voice,
+            input=text,
+        ) as response:
+            await response.stream_to_file(audio_file)
+        await player.play_audio(audio_file)
+    except Exception as e:
+        print(f"TTS Playback Error: {e}")
 
 class AsyncPlayer:
     def __init__(self):

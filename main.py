@@ -1,22 +1,8 @@
 import asyncio
 from src.audio.listener import AsyncRecorder
-from src.audio.speaker import AsyncPlayer
+from src.audio.speaker import AsyncPlayer, speak_text
 from src.brain.engine import AssistantEngine
 from src.utils.helpers import initialize_env, ensure_dirs
-
-
-async def speak(engine, player, text: str):
-    """Convert text to speech and play it asynchronously."""
-    audio_file = "temp/speech.mp3"
-
-    async with engine.client.audio.speech.with_streaming_response.create(
-        model="gpt-4o-mini-tts",
-        voice="shimmer",
-        input=text,
-    ) as response:
-        await response.stream_to_file(audio_file)
-
-    await player.play_audio(audio_file)
 
 
 # --------------------------------------------------
@@ -42,11 +28,11 @@ async def run_once(recorder, player, engine, on_transcription=None):
         final_response += chunk
 
         if response_buffer.endswith((".", "?", "!")):
-            await speak(engine, player, response_buffer)
+            await speak_text(engine.client, player, response_buffer)
             response_buffer = ""
 
     if response_buffer.strip():
-        await speak(engine, player, response_buffer)
+        await speak_text(engine.client, player, response_buffer)
 
     return user_input, final_response
 
@@ -74,7 +60,8 @@ async def main():
             print(f"You: {user_input}")
             print(f"Assistant: {response}")
 
-            if user_input.lower() in {"exit", "quit", "stop"}:
+            normalized = user_input.strip().rstrip(".!?").lower()
+            if normalized in {"exit", "quit", "stop"}:
                 break
 
     except KeyboardInterrupt:

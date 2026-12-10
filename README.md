@@ -12,16 +12,39 @@ This project is designed with **clean architecture**, **async safety**, and **mo
 - 🎧 **Speech-to-Text (STT)** using `faster-whisper`
 - 🧠 **LLM Brain** with OpenAI (streaming responses)
 - 📚 **RAG (Retrieval-Augmented Generation)** using ChromaDB
-- 🔊 **Text-to-Speech (TTS)** using OpenAI TTS (`tts-1`)
+- 🔊 **Text-to-Speech (TTS)** using OpenAI TTS (`gpt-4o-mini-tts`, voice `shimmer`)
 - ⚡ **Fully Async Architecture**
 - 🧩 Clean separation of Listener / Speaker / Engine
 - 🗂️ Local vector database for contextual grounding
-- 🔁 Continuous listening loop
+- 🌐 **Web UI** via FastAPI + WebSockets (`server.py` & `static/index.html`)
+- 🔁 Continuous listening loop with energy-based VAD
 - 🛑 Graceful shutdown with `Ctrl + C`
 
 ---
 
-## 🏗️ Project Architecture
+## 🏗️ Project Structure
+
+```text
+.
+├── main.py              # CLI voice assistant entry point
+├── server.py            # FastAPI + WebSocket server for the web UI
+├── ingest.py            # PDF/TXT ingestion script into ChromaDB
+├── requirements.txt     # Python dependencies
+├── data/                # Knowledge base documents (.pdf, .txt)
+├── database/chroma_db/  # Persisted Chroma vector store
+├── static/
+│   └── index.html       # Web UI client
+└── src/
+    ├── audio/
+    │   ├── listener.py  # AsyncRecorder (sounddevice + faster-whisper)
+    │   └── speaker.py   # AsyncPlayer (non-blocking audio playback)
+    ├── brain/
+    │   └── engine.py    # AssistantEngine (ChromaDB RAG + OpenAI streaming)
+    └── utils/
+        └── helpers.py   # Environment loading and directory setup
+```
+
+---
 
 ## 🧱 System Architecture
 
@@ -38,9 +61,8 @@ flowchart TD
 
     Engine -->|Token Stream| MainLoop
 
-    MainLoop -->|Sentence Buffer| TTS[OpenAI TTS<br/>tts-1]
+    MainLoop -->|Sentence Buffer| TTS[OpenAI TTS<br/>gpt-4o-mini-tts]
 
     TTS -->|Audio File| Speaker[AsyncPlayer]
 
     Speaker -->|Playback| Output[🔊 Speaker]
-# AI-Voice-Assistant
